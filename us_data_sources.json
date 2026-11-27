@@ -1,0 +1,60 @@
+{
+  "synced_at": "2026-11-17T09:07:29.613978+00:00",
+  "datasets": [
+    {
+      "symbol": "GOOGL",
+      "name": "谷歌",
+      "timeframe": "1D",
+      "inserted": 4243,
+      "bars": 4243,
+      "start": "2010-01-04",
+      "end": "2026-11-16",
+      "source": "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=105.GOOGL&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=1&beg=20100101&end=20500101&lmt=3000",
+      "adjustment": "qfq"
+    },
+    {
+      "symbol": "AMZN",
+      "name": "亚马逊",
+      "timeframe": "1D",
+      "inserted": 4244,
+      "bars": 4244,
+      "start": "2010-01-04",
+      "end": "2026-11-16",
+      "source": "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=105.AMZN&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=1&beg=20100101&end=20500101&lmt=3000",
+      "adjustment": "qfq"
+    },
+    {
+      "symbol": "META",
+      "name": "Meta",
+      "timeframe": "1D",
+      "inserted": 3644,
+      "bars": 3644,
+      "start": "2012-05-18",
+      "end": "2026-11-16",
+      "source": "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=105.META&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=1&beg=20100101&end=20500101&lmt=3000",
+      "adjustment": "qfq"
+    },
+    {
+      "symbol": "TSLA",
+      "name": "特斯拉",
+      "timeframe": "1D",
+      "inserted": 3948,
+      "bars": 3948,
+      "start": "2011-01-26",
+      "end": "2026-11-16",
+      "source": "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=105.TSLA&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=1&beg=20100101&end=20500101&lmt=3000",
+      "adjustment": "qfq"
+    },
+    {
+      "symbol": "AMD",
+      "name": "AMD",
+      "timeframe": "1D",
+      "inserted": 2984,
+      "bars": 2984,
+      "start": "2015-01-05",
+      "end": "2026-11-16",
+      "source": "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=105.AMD&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=1&beg=20100101&end=20500101&lmt=3000",
+      "adjustment": "qfq"
+    }
+  ]
+}

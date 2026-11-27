@@ -1,0 +1,125 @@
+{
+  "synced_at": "2026-11-17T08:58:03.406719+00:00",
+  "datasets": [
+    {
+      "symbol": "BTCUSDT",
+      "timeframe": "15m",
+      "inserted": 999,
+      "bars": 999,
+      "start": "2026-11-06 23:00",
+      "end": "2026-11-17 08:30",
+      "source": "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=1000",
+      "market_type": "spot"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "timeframe": "1H",
+      "inserted": 999,
+      "bars": 999,
+      "start": "2026-10-06 17:00",
+      "end": "2026-11-17 07:00",
+      "source": "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=1000",
+      "market_type": "spot"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "timeframe": "4H",
+      "inserted": 999,
+      "bars": 999,
+      "start": "2026-06-03 20:00",
+      "end": "2026-11-17 04:00",
+      "source": "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=4h&limit=1000",
+      "market_type": "spot"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "timeframe": "1D",
+      "inserted": 999,
+      "bars": 999,
+      "start": "2024-02-22 00:00",
+      "end": "2026-11-16 00:00",
+      "source": "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000",
+      "market_type": "spot"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "timeframe": "15m",
+      "inserted": 999,
+      "bars": 999,
+      "start": "2026-11-06 23:00",
+      "end": "2026-11-17 08:30",
+      "source": "https://data-api.binance.vision/api/v3/klines?symbol=ETHUSDT&interval=15m&limit=1000",
+      "market_type": "spot"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "timeframe": "1H",
+      "inserted": 999,
+      "bars": 999,
+      "start": "2026-10-06 17:00",
+      "end": "2026-11-17 07:00",
+      "source": "https://data-api.binance.vision/api/v3/klines?symbol=ETHUSDT&interval=1h&limit=1000",
+      "market_type": "spot"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "timeframe": "4H",
+      "inserted": 999,
+      "bars": 999,
+      "start": "2026-06-03 20:00",
+      "end": "2026-11-17 04:00",
+      "source": "https://data-api.binance.vision/api/v3/klines?symbol=ETHUSDT&interval=4h&limit=1000",
+      "market_type": "spot"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "timeframe": "1D",
+      "inserted": 999,
+      "bars": 999,
+      "start": "2024-02-22 00:00",
+      "end": "2026-11-16 00:00",
+      "source": "https://data-api.binance.vision/api/v3/klines?symbol=ETHUSDT&interval=1d&limit=1000",
+      "market_type": "spot"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "timeframe": "15m",
+      "inserted": 999,
+      "bars": 999,
+      "start": "2026-11-06 23:00",
+      "end": "2026-11-17 08:30",
+      "source": "https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=15m&limit=1000",
+      "market_type": "spot"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "timeframe": "1H",
+      "inserted": 999,
+      "bars": 999,
+      "start": "2026-10-06 17:00",
+      "end": "2026-11-17 07:00",
+      "source": "https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=1h&limit=1000",
+      "market_type": "spot"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "timeframe": "4H",
+      "inserted": 999,
+      "bars": 999,
+      "start": "2026-06-03 20:00",
+      "end": "2026-11-17 04:00",
+      "source": "https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=4h&limit=1000",
+      "market_type": "spot"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "timeframe": "1D",
+      "inserted": 999,
+      "bars": 999,
+      "start": "2024-02-22 00:00",
+      "end": "2026-11-16 00:00",
+      "source": "https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=1d&limit=1000",
+      "market_type": "spot"
+    }
+  ]
+}

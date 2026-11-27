@@ -1,0 +1,2065 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>裸K训练场</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入等宽数字字体与无衬线字体 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        terminal: {
+                            bg: '#0b0e14',
+                            panel: '#12161f',
+                            card: '#181d29',
+                            border: '#242b3d',
+                            hover: '#2a3247',
+                            text: '#e2e8f0',
+                            muted: '#848e9c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: var(--kl-bg, #0b0e14);
+            color: var(--kl-text, #e2e8f0);
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--kl-bg, #0b0e14);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--kl-border, #242b3d);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #36415c;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .view-fade {
+            animation: fadeIn 0.2s ease-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-blue-500/30">
+
+    <!-- ===================================================================== -->
+    <!-- 视图 1：极简黑盒启动大厅 (默认进入界面，仅保留市场与周期两个选择器)      -->
+    <!-- ===================================================================== -->
+    <div id="view-lobby" class="min-h-screen flex flex-col justify-between p-4 sm:p-6 view-fade">
+        <!-- 顶部极简导航 -->
+        <header class="max-w-5xl w-full mx-auto flex items-center justify-between py-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/25">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+                    </svg>
+                </div>
+                <span class="font-bold text-sm sm:text-base tracking-wide text-white">裸K训练场</span>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <button onclick="toggleColorScheme()" class="px-2.5 py-1.5 rounded-lg bg-terminal-panel hover:bg-terminal-hover border border-terminal-border text-xs font-medium transition">
+                    <span class="color-scheme-badge flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-[#f6465d]"></span>
+                        <span class="w-2 h-2 rounded-full bg-[#0ecb81]"></span>
+                        <span class="text-gray-300">红涨绿跌</span>
+                    </span>
+                </button>
+                <button onclick="switchView('stats')" class="px-3.5 py-1.5 rounded-lg bg-terminal-panel hover:bg-terminal-hover border border-terminal-border text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-1.5 transition">
+                    <span>我的战绩</span>
+                    <span id="lobby-stat-pill" class="font-mono text-[11px] px-1.5 py-0.2 rounded bg-terminal-card text-cyan-400">0</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 中央选择器卡片 -->
+        <main class="max-w-lg w-full mx-auto my-auto py-8">
+            <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-6 sm:p-8 shadow-2xl space-y-7">
+                <!-- 标题 -->
+                <div class="text-center">
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">裸K训练场</h1>
+                    <p class="text-xs text-terminal-muted mt-1">随机切一段真实历史行情，隐藏代码与时间，只看量价做交易</p>
+                </div>
+
+                <!-- 选择器 1：市场 -->
+                <div class="space-y-2.5">
+                    <div class="text-xs font-semibold text-terminal-muted">市场</div>
+                    <div class="grid grid-cols-2 gap-2.5" id="selector-market">
+                        <button onclick="selectMarket('ALL')" data-val="ALL" class="sel-btn py-3 px-3 rounded-xl text-xs sm:text-sm font-semibold border border-blue-500 bg-blue-500/20 text-white transition">
+                            全部
+                        </button>
+                        <button onclick="selectMarket('CN')" data-val="CN" class="sel-btn py-3 px-3 rounded-xl text-xs sm:text-sm font-semibold border border-terminal-border bg-terminal-card text-gray-300 hover:bg-terminal-hover transition">
+                            A股 · T+1
+                        </button>
+                        <button onclick="selectMarket('US')" data-val="US" class="sel-btn py-3 px-3 rounded-xl text-xs sm:text-sm font-semibold border border-terminal-border bg-terminal-card text-gray-300 hover:bg-terminal-hover transition">
+                            美股 · T+0
+                        </button>
+                        <button onclick="selectMarket('CRYPTO')" data-val="CRYPTO" class="sel-btn py-3 px-3 rounded-xl text-xs sm:text-sm font-semibold border border-terminal-border bg-terminal-card text-gray-300 hover:bg-terminal-hover transition">
+                            加密 · 24/7
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 选择器 2：周期 -->
+                <div class="space-y-2.5">
+                    <div class="text-xs font-semibold text-terminal-muted">周期</div>
+                    <div class="grid grid-cols-3 sm:grid-cols-5 gap-2" id="selector-timeframe">
+                        <button onclick="selectTimeframe('ALL')" data-val="ALL" class="sel-btn py-2.5 px-2 rounded-xl text-xs font-mono font-semibold border border-blue-500 bg-blue-500/20 text-white transition">
+                            随机
+                        </button>
+                        <button onclick="selectTimeframe('15m')" data-val="15m" class="sel-btn py-2.5 px-2 rounded-xl text-xs font-mono font-semibold border border-terminal-border bg-terminal-card text-gray-300 hover:bg-terminal-hover transition">
+                            15m
+                        </button>
+                        <button onclick="selectTimeframe('1H')" data-val="1H" class="sel-btn py-2.5 px-2 rounded-xl text-xs font-mono font-semibold border border-terminal-border bg-terminal-card text-gray-300 hover:bg-terminal-hover transition">
+                            1H
+                        </button>
+                        <button onclick="selectTimeframe('4H')" data-val="4H" class="sel-btn py-2.5 px-2 rounded-xl text-xs font-mono font-semibold border border-terminal-border bg-terminal-card text-gray-300 hover:bg-terminal-hover transition">
+                            4H
+                        </button>
+                        <button onclick="selectTimeframe('1D')" data-val="1D" class="sel-btn py-2.5 px-2 rounded-xl text-xs font-mono font-semibold border border-terminal-border bg-terminal-card text-gray-300 hover:bg-terminal-hover transition">
+                            日线
+                        </button>
+                    </div>
+                </div>
+
+                <section class="space-y-2 text-xs" aria-label="每局窗口参数">
+                    <div class="font-semibold text-terminal-muted">单局 K 线根数</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label>预热
+                            <select id="window-warmup" class="block w-full bg-terminal-card border border-terminal-border rounded p-2">
+                                <option value="60">60 根</option><option value="80">80 根</option><option value="100">100 根</option><option value="120">120 根</option><option value="160">160 根</option><option value="200">200 根</option>
+                            </select>
+                        </label>
+                        <label>初始可见
+                            <select id="window-context" class="block w-full bg-terminal-card border border-terminal-border rounded p-2">
+                                <option value="20">20 根</option><option value="40">40 根</option><option value="60" selected>60 根</option><option value="80">80 根</option><option value="120">120 根</option><option value="200">200 根</option><option value="300">300 根</option>
+                            </select>
+                        </label>
+                        <label>考核根数
+                            <select id="window-future" class="block w-full bg-terminal-card border border-terminal-border rounded p-2">
+                                <option value="10">10 根</option><option value="20">20 根</option><option value="40" selected>40 根</option><option value="60">60 根</option><option value="80">80 根</option><option value="120">120 根</option><option value="200">200 根</option>
+                            </select>
+                        </label>
+                    </div>
+                    <p id="window-summary" role="status">60根预热 + 60根可见 + 40根考核 = 160根/局</p>
+                </section>
+                <section class="space-y-2 text-xs" aria-label="行情库覆盖">
+                    <div class="font-semibold text-terminal-muted">时间范围（可选）</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label>开始日期<input id="filter-start" type="date" class="block w-full bg-terminal-card border border-terminal-border rounded p-2"></label>
+                        <label>结束日期<input id="filter-end" type="date" class="block w-full bg-terminal-card border border-terminal-border rounded p-2"></label>
+                    </div>
+                    <button type="button" id="filter-clear" class="text-blue-300">清除日期</button>
+                    <div id="catalog-status" role="status" class="text-terminal-muted">加载行情库…</div>
+                    <ul id="catalog-items" class="space-y-2"></ul>
+                </section>
+
+                <!-- 自由训练主按钮：紧跟上方筛选条件 -->
+                <div class="pt-1 flex justify-end" style="grid-column:1/-1">
+                    <button id="btn-start-drill" onclick="startBlindDrill()" class="w-full sm:w-auto px-10 py-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-[0.99] text-white font-bold text-base shadow-xl shadow-blue-600/25 transition flex items-center justify-center gap-2 disabled:opacity-60">
+                        <span id="btn-start-label">开一局</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- 独立分区：连战生存赛（不受上方筛选影响） -->
+                <section class="space-y-2.5 pt-5 border-t border-terminal-border" style="grid-column:1/-1" aria-label="连战生存赛">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-semibold text-white text-sm">连战生存赛</span>
+                        <span class="text-xs text-terminal-muted">不限市场与周期 · 净值滚存</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button type="button" onclick="startChallenge(10)" class="challenge-btn py-3 rounded-xl text-xs sm:text-sm font-bold border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition">10局</button>
+                        <button type="button" onclick="startChallenge(20)" class="challenge-btn py-3 rounded-xl text-xs sm:text-sm font-bold border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 transition">20局</button>
+                        <button type="button" onclick="startChallenge(50)" class="challenge-btn py-3 rounded-xl text-xs sm:text-sm font-bold border border-violet-500/40 bg-violet-500/10 text-violet-300 hover:bg-violet-500/20 transition">50局</button>
+                        <button type="button" onclick="startChallenge(100)" class="challenge-btn py-3 rounded-xl text-xs sm:text-sm font-bold border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition">100局</button>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <footer class="max-w-lg mx-auto pb-5"><p id="data-status" role="status" class="text-terminal-muted"></p></footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 视图 2：黑盒实战训练界面 (绝对黑盒，不展示任何标的/形态/提示)            -->
+    <!-- ===================================================================== -->
+    <div id="view-simulator" class="hidden min-h-screen flex-col view-fade">
+        <!-- 顶部极简终端栏 -->
+        <header class="bg-terminal-panel border-b border-terminal-border px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30">
+            <!-- 左侧：返回、盲测编号、市场规则、周期 -->
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <button onclick="exitToLobby()" class="px-2.5 py-1.5 rounded-lg bg-terminal-card hover:bg-terminal-hover border border-terminal-border text-gray-300 hover:text-white font-medium transition">
+                    ← 大厅
+                </button>
+                <span class="font-mono font-bold text-amber-400 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30" id="sim-blind-id">
+                    BLIND #0000
+                </span>
+                <span class="px-2.5 py-1 rounded-lg font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30" id="sim-market-badge">
+                    A股 · T+1
+                </span>
+                <span class="font-mono px-2.5 py-1 rounded-lg bg-terminal-card text-gray-200 border border-terminal-border" id="sim-tf-badge">
+                    日线
+                </span>
+            </div>
+
+            <!-- 右侧：MA均线开关、进度计数、红绿切换 -->
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-mono">
+                <button onclick="toggleMA('ma5')" id="btn-ma5" class="px-2 py-1 rounded border border-amber-400/50 bg-amber-400/10 text-amber-300 transition">
+                    MA5:<span id="val-ma5" class="ml-0.5">--</span>
+                </button>
+                <button onclick="toggleMA('ma10')" id="btn-ma10" class="px-2 py-1 rounded border border-cyan-400/50 bg-cyan-400/10 text-cyan-300 transition">
+                    MA10:<span id="val-ma10" class="ml-0.5">--</span>
+                </button>
+                <button onclick="toggleMA('ma20')" id="btn-ma20" class="px-2 py-1 rounded border border-purple-400/50 bg-purple-400/10 text-purple-300 transition">
+                    MA20:<span id="val-ma20" class="ml-0.5">--</span>
+                </button>
+                <button onclick="toggleMA('ma60')" id="btn-ma60" class="px-2 py-1 rounded border border-blue-500/50 bg-blue-500/10 text-blue-400 transition">
+                    MA60:<span id="val-ma60" class="ml-0.5">--</span>
+                </button>
+
+                <div class="h-4 w-[1px] bg-terminal-border mx-0.5 hidden sm:block"></div>
+
+                <span class="px-2.5 py-1 rounded bg-terminal-bg border border-terminal-border text-white font-bold tabular-nums" id="header-progress">
+                    60 / 100
+                </span>
+
+                <button onclick="toggleColorScheme()" class="px-2.5 py-1 rounded bg-terminal-card hover:bg-terminal-hover border border-terminal-border font-sans transition">
+                    <span class="color-scheme-badge flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-[#f6465d]"></span>
+                        <span class="w-2 h-2 rounded-full bg-[#0ecb81]"></span>
+                        <span class="hidden md:inline text-gray-300">红涨绿跌</span>
+                    </span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 主体：左侧图表 + 右侧交易控制台 -->
+        <div class="flex-1 flex flex-col lg:flex-row lg:overflow-visible overflow-hidden">
+            <!-- 左侧图表区域 -->
+            <section class="flex-1 flex flex-col min-w-0 border-b lg:border-b-0 lg:border-r border-terminal-border bg-terminal-bg">
+                <!-- OHLCV 数值条 -->
+                <div class="px-3 py-1.5 border-b border-terminal-border/60 bg-terminal-bg flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span class="text-terminal-muted">K线:<strong class="text-white ml-1" id="info-index">60/100</strong></span>
+                        <span class="text-terminal-muted">开:<strong class="text-gray-200 ml-1" id="info-open">--</strong></span>
+                        <span class="text-terminal-muted">高:<strong class="text-gray-200 ml-1" id="info-high">--</strong></span>
+                        <span class="text-terminal-muted">低:<strong class="text-gray-200 ml-1" id="info-low">--</strong></span>
+                        <span class="text-terminal-muted">收:<strong class="text-white ml-1" id="info-close">--</strong></span>
+                        <span class="text-terminal-muted">涨跌:<strong class="ml-1" id="info-change">--</strong></span>
+                        <span class="text-terminal-muted">量:<strong class="text-gray-300 ml-1" id="info-vol">--</strong></span>
+                    </div>
+                    <button onclick="resetChartZoom()" class="text-[11px] font-sans px-2 py-0.5 rounded bg-terminal-card hover:bg-terminal-hover text-terminal-muted hover:text-white border border-terminal-border transition">
+                        重置视角
+                    </button>
+                </div>
+
+                <!-- Canvas K线主图与成交量副图 -->
+                <div class="relative flex-1 min-h-[380px] sm:min-h-[460px] w-full" id="chart-container">
+                    <canvas id="klineCanvas" class="block w-full h-full cursor-crosshair" style="touch-action:none"></canvas>
+                    <div id="toast-container" class="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex flex-col gap-2 pointer-events-none"></div>
+                </div>
+
+                <!-- 底部时间控制条 -->
+                <div class="bg-terminal-panel border-t border-terminal-border p-3 flex flex-wrap items-center justify-between gap-3">
+                    <!-- 进度条 -->
+                    <div class="flex items-center gap-3 w-full sm:w-auto flex-1 max-w-sm">
+                        <span class="text-xs font-mono text-white font-bold tabular-nums whitespace-nowrap" id="progress-text">60 / 100</span>
+                        <div class="flex-1 h-2 bg-terminal-bg rounded-full overflow-hidden border border-terminal-border">
+                            <div id="progress-bar" class="h-full bg-blue-500 transition-all duration-150" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 推进与交卷按钮 -->
+                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                        <button onclick="stepForward(1)" id="btn-step1" class="flex-1 sm:flex-none px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white text-xs font-semibold flex items-center justify-center gap-1 shadow transition">
+                            <span>下一根 (+1)</span>
+                        </button>
+
+                        <button onclick="stepForward(5)" id="btn-step5" class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg bg-terminal-card hover:bg-terminal-hover active:scale-[0.98] border border-terminal-border text-gray-200 text-xs font-semibold transition">
+                            快进 (+5)
+                        </button>
+
+                        <div class="flex items-center rounded-lg bg-terminal-card border border-terminal-border overflow-hidden">
+                            <button onclick="toggleAutoPlay()" id="btn-autoplay" class="px-3 py-2 hover:bg-terminal-hover text-xs font-semibold text-gray-200 flex items-center gap-1 transition">
+                                <span id="autoplay-icon">▶</span>
+                                <span id="autoplay-label">自动播放</span>
+                            </button>
+                            <button onclick="cyclePlaySpeed()" id="btn-speed" class="px-2.5 py-2 bg-terminal-bg/60 hover:bg-terminal-hover border-l border-terminal-border text-xs font-mono font-bold text-amber-400 transition">
+                                1x
+                            </button>
+                        </div>
+
+                        <button onclick="finishDrillEarly()" id="btn-finish" class="px-3.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-semibold transition">
+                            交卷复盘
+                        </button>
+                    </div>
+                    <!-- 快捷键提示：一行灰字，不遮挡盘面 -->
+                    <div class="w-full hidden lg:block text-[11px] text-terminal-muted font-mono select-none pt-0.5" id="hotkey-hint">
+                        空格 / → 推进下一根 · 长按 → 快进 · B 做多 · S 做空 · C 全平 · H 平半 · 1–4 仓位
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右侧交易控制台 -->
+            <aside class="w-full lg:w-[340px] xl:w-[360px] bg-terminal-panel flex flex-col shrink-0 lg:sticky lg:top-0 lg:self-start lg:max-h-screen lg:overflow-y-auto">
+                <!-- 账户资金与浮盈 (纯百分比模式) -->
+                <div class="p-4 border-b border-terminal-border">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs text-terminal-muted">账户总收益率</span>
+                        <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-terminal-card border border-terminal-border text-gray-300" id="sim-rule-tag">T+1</span>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-mono font-bold text-white tabular-nums" id="acc-total-roi">+0.00%</div>
+                    <div class="flex items-center gap-2 mt-1 text-xs font-mono tabular-nums">
+                        <span class="text-terminal-muted">浮动盈亏:</span>
+                        <span id="acc-pnl-pct" class="px-1.5 py-0.5 rounded bg-terminal-card font-semibold text-gray-300">0.00%</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-terminal-border/70 text-xs">
+                        <div class="bg-terminal-card/70 p-2.5 rounded-lg border border-terminal-border/60">
+                            <div class="text-terminal-muted text-[11px]">可用保证金比例</div>
+                            <div class="font-mono font-semibold text-gray-200 tabular-nums mt-0.5" id="acc-available-pct">100.0%</div>
+                        </div>
+                        <div class="bg-terminal-card/70 p-2.5 rounded-lg border border-terminal-border/60">
+                            <div class="text-terminal-muted text-[11px]">当前相对位置</div>
+                            <div class="font-mono font-semibold text-white tabular-nums mt-0.5" id="acc-last-pct">+0.00%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 杠杆、仓位比例与买卖操作 -->
+                <div class="p-4 border-b border-terminal-border space-y-3.5">
+                    <!-- 杠杆选择 -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-terminal-muted">杠杆倍数</span>
+                            <span class="font-mono font-bold text-amber-400" id="display-leverage">1x</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2" id="leverage-btn-group">
+                            <!-- 动态生成对应市场的杠杆选项 -->
+                        </div>
+                    </div>
+
+                    <!-- 下单保证金比例 (滑块 + 快捷百分比) -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-terminal-muted">下单仓位比例 (可用资金%)</span>
+                            <span class="font-mono font-bold text-cyan-400" id="display-size-pct">50%</span>
+                        </div>
+                        <input type="range" id="size-pct-slider" min="10" max="100" step="5" value="50" oninput="setSizePct(this.value / 100)" class="w-full accent-cyan-400 cursor-pointer mb-2 h-1.5 bg-terminal-bg rounded-lg">
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button onclick="setSizePct(0.25)" data-pct="0.25" class="pct-btn py-1.5 rounded-lg text-xs font-mono font-semibold border border-terminal-border bg-terminal-card text-gray-300 hover:bg-terminal-hover transition">25%</button>
+                            <button onclick="setSizePct(0.50)" data-pct="0.5" class="pct-btn py-1.5 rounded-lg text-xs font-mono font-semibold border border-cyan-500 bg-cyan-500/20 text-cyan-300 transition">50%</button>
+                            <button onclick="setSizePct(0.75)" data-pct="0.75" class="pct-btn py-1.5 rounded-lg text-xs font-mono font-semibold border border-terminal-border bg-terminal-card text-gray-300 hover:bg-terminal-hover transition">75%</button>
+                            <button onclick="setSizePct(1.00)" data-pct="1" class="pct-btn py-1.5 rounded-lg text-xs font-mono font-semibold border border-terminal-border bg-terminal-card text-gray-300 hover:bg-terminal-hover transition">100%</button>
+                        </div>
+                    </div>
+
+                    <!-- 买入/做多 & 卖出/做空 -->
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button onclick="executeTrade('LONG')" id="btn-buy-long" class="py-3 px-3 rounded-xl font-bold text-white text-sm shadow-lg transition active:scale-[0.98] bg-[#f6465d]">
+                            买入 / 做多
+                        </button>
+                        <button onclick="executeTrade('SHORT')" id="btn-sell-short" class="py-3 px-3 rounded-xl font-bold text-white text-sm shadow-lg transition active:scale-[0.98] disabled:opacity-30 disabled:cursor-not-allowed bg-[#0ecb81]">
+                            卖出 / 做空
+                        </button>
+                    </div>
+
+                    <!-- 百分比平仓 (平仓 50% / 全部平仓 100%) -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="closePosition(false, 0.5)" id="btn-close-half" disabled class="py-2.5 rounded-xl text-xs font-bold border border-terminal-border bg-terminal-card text-terminal-muted disabled:opacity-40 disabled:cursor-not-allowed hover:enabled:bg-terminal-hover hover:enabled:text-white transition">
+                            平仓 50%
+                        </button>
+                        <button onclick="closePosition(false, 1.0)" id="btn-close-pos" disabled class="py-2.5 rounded-xl text-xs font-bold border border-terminal-border bg-terminal-card text-terminal-muted disabled:opacity-40 disabled:cursor-not-allowed hover:enabled:bg-terminal-hover hover:enabled:text-white transition">
+                            全部平仓 100%
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 当前持仓框 (纯百分比) -->
+                <div class="p-4 border-b border-terminal-border">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-gray-300">当前持仓</span>
+                        <span id="pos-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-terminal-card text-terminal-muted">空仓 0%</span>
+                    </div>
+
+                    <div id="pos-empty-state" class="text-xs text-terminal-muted py-3 text-center bg-terminal-bg/50 rounded-lg border border-dashed border-terminal-border">
+                        暂无持仓
+                    </div>
+
+                    <div id="pos-active-state" class="hidden bg-terminal-card rounded-xl p-3 border border-terminal-border space-y-1.5 text-xs font-mono tabular-nums">
+                        <div class="flex justify-between">
+                            <span class="text-terminal-muted font-sans">方向 / 杠杆</span>
+                            <span id="pos-dir-lev" class="font-bold">--</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-terminal-muted font-sans">开仓基准位置</span>
+                            <span id="pos-entry" class="text-white font-semibold">--</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-terminal-muted font-sans">持仓仓位 (含杠杆)</span>
+                            <span id="pos-notional" class="text-gray-300">--</span>
+                        </div>
+                        <div id="pos-t1-notice" class="hidden text-[11px] font-sans text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-2 py-1">
+                            T+1 锁定中：推进下一根K线后可平仓
+                        </div>
+                        <div class="flex justify-between pt-1.5 border-t border-terminal-border">
+                            <span class="text-terminal-muted font-sans">浮动盈亏 (占净值)</span>
+                            <span id="pos-unrealized" class="font-bold">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 极简成交记录列表 -->
+                <div class="shrink-0 flex flex-col h-[320px] p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-gray-300">成交记录</span>
+                        <span class="text-[11px] font-mono text-terminal-muted" id="trade-count">0 笔</span>
+                    </div>
+                    <div id="trade-log-list" class="flex-1 overflow-y-auto space-y-1.5 pr-1 text-xs font-mono">
+                        <div class="text-terminal-muted text-[11px]">暂无成交</div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 视图 3：简洁战绩统计视图 (收益率曲线、总胜率、历史盲测记录与重刷)         -->
+    <!-- ===================================================================== -->
+    <div id="view-stats" class="hidden min-h-screen flex-col p-4 sm:p-6 view-fade">
+        <div class="max-w-5xl w-full mx-auto space-y-6">
+            <!-- 顶部栏 -->
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <button onclick="switchView('lobby')" class="px-3 py-1.5 rounded-lg bg-terminal-panel hover:bg-terminal-hover border border-terminal-border text-xs font-semibold text-gray-200 transition">
+                        ← 返回
+                    </button>
+                    <h2 class="text-base sm:text-lg font-bold text-white">盲测战绩统计</h2>
+                </div>
+                <button onclick="resetAllStats()" class="px-3 py-1.5 rounded-lg bg-terminal-panel hover:bg-rose-950/50 border border-terminal-border text-xs text-terminal-muted hover:text-rose-300 transition">
+                    清空记录
+                </button>
+            </div>
+
+            <!-- 三项核心统计指标 -->
+            <div class="grid grid-cols-3 gap-3 sm:gap-4">
+                <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-4">
+                    <div class="text-xs text-terminal-muted">完成盲测</div>
+                    <div class="text-xl sm:text-2xl font-mono font-bold text-white mt-1 tabular-nums" id="stats-total-count">0 题</div>
+                </div>
+                <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-4">
+                    <div class="text-xs text-terminal-muted">总胜率</div>
+                    <div class="text-xl sm:text-2xl font-mono font-bold text-cyan-400 mt-1 tabular-nums" id="stats-win-rate">0.0%</div>
+                </div>
+                <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-4">
+                    <div class="text-xs text-terminal-muted">累计收益率</div>
+                    <div class="text-xl sm:text-2xl font-mono font-bold mt-1 tabular-nums" id="stats-cum-roi">+0.00%</div>
+                </div>
+            </div>
+
+            <!-- 累计收益率曲线 -->
+            <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-4 sm:p-5">
+                <div class="text-xs font-semibold text-gray-300 mb-3">累计收益率曲线 (%)</div>
+                <div class="w-full h-52" id="equity-chart-wrap">
+                    <canvas id="equityCurveCanvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+
+            <!-- 历史盲测记录列表 (支持点击重刷) -->
+            <div class="bg-terminal-panel border border-terminal-border rounded-2xl overflow-hidden">
+                <div class="px-4 py-3 border-b border-terminal-border text-xs font-semibold text-gray-300">
+                    历史盲测记录
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-terminal-card/60 text-terminal-muted border-b border-terminal-border">
+                                <th class="py-2.5 px-4">盲测编号</th>
+                                <th class="py-2.5 px-4">揭晓标的与时间段</th>
+                                <th class="py-2.5 px-4">市场 / 周期</th>
+                                <th class="py-2.5 px-4 text-right">收益率</th>
+                                <th class="py-2.5 px-4 text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body" class="divide-y divide-terminal-border/60 font-mono">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 交卷复盘弹窗 (仅在交卷或走完100根K线后才揭晓黑盒真相)                     -->
+    <!-- ===================================================================== -->
+    <div id="review-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-terminal-panel border border-terminal-border rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden my-auto view-fade flex flex-col max-h-[92vh]">
+            <!-- 顶部结果 -->
+            <div class="bg-terminal-card px-5 py-4 border-b border-terminal-border flex items-start justify-between gap-4 shrink-0">
+                <div class="min-w-0 flex-1">
+                    <span class="text-xs font-mono text-amber-400" id="modal-blind-id">BLIND #0000 复盘揭晓</span>
+                    <h3 class="text-sm sm:text-base font-bold text-white mt-1 break-words leading-snug" id="modal-reveal-asset">--</h3>
+                </div>
+                <div class="text-right shrink-0">
+                    <div class="text-xs text-terminal-muted">本次收益率</div>
+                    <div class="text-xl sm:text-2xl font-mono font-bold tabular-nums mt-0.5" id="modal-roi">+0.00%</div>
+                </div>
+            </div>
+
+            <!-- 揭晓详情 (纯百分比战报) -->
+            <div class="p-5 space-y-3.5 overflow-y-auto flex-1 min-h-0">
+                <div class="grid grid-cols-3 gap-3 text-xs font-mono">
+                    <div class="bg-terminal-bg p-3 rounded-xl border border-terminal-border">
+                        <div class="text-terminal-muted font-sans text-[11px]">最终净值指数</div>
+                        <div class="text-sm font-bold text-white mt-1 tabular-nums" id="modal-final-equity">100.00%</div>
+                    </div>
+                    <div class="bg-terminal-bg p-3 rounded-xl border border-terminal-border">
+                        <div class="text-terminal-muted font-sans text-[11px]">成交笔数 / 胜率</div>
+                        <div class="text-sm font-bold text-cyan-400 mt-1 tabular-nums" id="modal-trade-stats">0 笔 / --</div>
+                    </div>
+                    <div class="bg-terminal-bg p-3 rounded-xl border border-terminal-border">
+                        <div class="text-terminal-muted font-sans text-[11px]">最大回撤</div>
+                        <div class="text-sm font-bold text-rose-400 mt-1 tabular-nums" id="modal-max-dd">0.00%</div>
+                    </div>
+                </div>
+
+                <!-- 形态结构与量价复盘解析 -->
+                <div class="bg-blue-950/20 border border-blue-500/30 rounded-xl p-4">
+                    <div class="text-xs font-bold text-blue-300 mb-1.5">形态结构与量价复盘解析</div>
+                    <p class="text-xs sm:text-sm text-gray-300 leading-relaxed" id="modal-analysis-text">--</p>
+                </div>
+
+                <!-- 交卷明细记录 (纯百分比) -->
+                <div class="bg-terminal-bg border border-terminal-border rounded-xl p-3 max-h-36 overflow-y-auto space-y-1.5 text-xs font-mono" id="modal-trade-log">
+                </div>
+
+                <!-- 两个核心按钮：下一题 (同条件随机) 和 返回重选 -->
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <button onclick="returnToReselect()" class="py-3 px-4 rounded-xl bg-terminal-card hover:bg-terminal-hover border border-terminal-border text-xs sm:text-sm font-semibold text-gray-200 transition">
+                        返回重选
+                    </button>
+                    <button onclick="nextSameConditionDrill()" class="py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-blue-600/25 transition">
+                        下一题 (同条件随机)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * K-LINE BLIND DRILL - 极简黑盒盲测训练终端
+         * ============================================================================
+         */
+
+        const STORAGE_KEY = 'kline_blind_drill_records_v1';
+        // 同源相对路径：反代 /kline/ 时请求 /kline/api/；不使用伪造行情兜底
+        const SLICER_API_BASE = new URL('./', window.location.href);
+
+        const TIMEFRAME_LABELS = {
+            '15m': '15分钟',
+            '1H': '1小时',
+            '4H': '4小时',
+            '1D': '日线'
+        };
+
+        const MARKET_RULES = {
+            'CN': { badge: 'A股 · T+1', ruleTag: 'T+1 · 仅做多', leverages: [1], defaultLev: 1, canShort: false },
+            'US': { badge: '美股 · T+0', ruleTag: 'T+0 · 双向', leverages: [1, 2, 5], defaultLev: 1, canShort: true },
+            'CRYPTO': { badge: '加密 · 24/7', ruleTag: '24/7 · 合约', leverages: [1, 5, 10], defaultLev: 5, canShort: true }
+        };
+
+        const STATE = {
+            activeView: 'lobby', // 'lobby' | 'simulator' | 'stats'
+            selectedMarket: 'ALL',
+            selectedTimeframe: 'ALL',
+            selectedStart: '',
+            selectedEnd: '',
+            selectedWarmup: 60,
+            selectedContext: 60,
+            selectedFuture: 40,
+            colorScheme: 'CN', // 'CN' = 红涨绿跌, 'US' = 绿涨红跌
+
+            maVisibility: { ma5: true, ma10: true, ma20: true, ma60: true },
+
+            // 当前盲测题
+            drillCode: '0842',
+            scenario: null,
+            candles: [],
+            warmupCount: 20,
+            initialVisible: 60,
+            futureTotal: 40,
+            currentStep: 0,
+            isDrillFinished: false,
+
+            // 播放状态
+            isPlaying: false,
+            playSpeed: 1,
+            playTimer: null,
+
+            // 图表交互状态
+            viewOffset: 0,
+            barWidth: 9,
+            mouseX: -1,
+            mouseY: -1,
+            isDragging: false,
+            dragStartX: 0,
+            dragStartOffset: 0,
+            // 账户状态 (全百分比化：initialCapital = 1.0 代表 100%)
+            initialCapital: 1.0,
+            cash: 1.0,
+            leverage: 1,
+            orderSizePct: 0.5,
+            position: null,
+            trades: [],
+            peakEquity: 1.0,
+            maxDrawdownPct: 0,
+            refBasePrice: 100, // 第1根可见K线开盘价作为 0.00% 基准
+
+            // 战绩记录
+            historyRecords: []
+        };
+
+        // 图表调色板：跟随主题（暗/亮），canvas 不再写死颜色
+        const CHART_P = {bg:'#0b0e14',grid:'#161b26',axis:'#242b3d',muted:'#687385',text:'#e2e8f0'};
+        function refreshPalette() {
+            try {
+                const cs = getComputedStyle(document.documentElement);
+                const v = (name, fallback) => (cs.getPropertyValue(name) || '').trim() || fallback;
+                CHART_P.bg = v('--kl-chart-bg', CHART_P.bg);
+                CHART_P.grid = v('--kl-chart-grid', CHART_P.grid);
+                CHART_P.axis = v('--kl-chart-axis', CHART_P.axis);
+                CHART_P.muted = v('--kl-chart-muted', CHART_P.muted);
+                CHART_P.text = v('--kl-chart-text', CHART_P.text);
+            } catch (_) { /* 环境不支持时使用默认深色 */ }
+            return CHART_P;
+        }
+        function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+        function appendDateFilters(url) {
+            url.searchParams.set('warmup_bars', STATE.selectedWarmup);
+            url.searchParams.set('context_bars', STATE.selectedContext);
+            url.searchParams.set('future_bars', STATE.selectedFuture);
+            if (STATE.selectedStart) url.searchParams.set('start', STATE.selectedStart);
+            if (STATE.selectedEnd) url.searchParams.set('end', STATE.selectedEnd);
+            return url;
+        }
+        let catalogRequest = 0;
+        let catalogCacheKey = '';
+        let catalogCacheData = null;
+        function renderCatalogItems(data) {
+            const status = document.getElementById('catalog-status');
+            const list = document.getElementById('catalog-items');
+            list.replaceChildren();
+            const items = data.items.filter(x => (STATE.selectedMarket === 'ALL' || x.market === STATE.selectedMarket) && (STATE.selectedTimeframe === 'ALL' || x.timeframe === STATE.selectedTimeframe));
+            status.textContent = items.length ? '所选条件：' + items.reduce((n,x) => n + x.barsCount,0) + ' 根真实K线 · ' + items.reduce((n,x) => n + x.availableWindows,0) + ' 个候选窗口' : '所选市场、周期或日期暂无真实行情，请放宽筛选。';
+            for (const item of items) {
+                const li = document.createElement('li');
+                li.className = 'rounded border border-terminal-border p-2';
+                const markets = {CN:'A股',US:'美股',CRYPTO:'加密现货'};
+                li.textContent = (markets[item.market] || item.market) + ' · ' + (TIMEFRAME_LABELS[item.timeframe] || item.timeframe) + '：' + item.symbolsCount + ' 标的 / ' + item.barsCount + ' 根 / ' + item.availableWindows + ' 候选窗口；' + item.start + ' 至 ' + item.end + (item.available ? ' · 可抽题' : ' · 不足' + data.minimumBars + '根，暂不可用');
+                list.appendChild(li);
+            }
+        }
+        async function loadCatalog() {
+            const status = document.getElementById('catalog-status');
+            const list = document.getElementById('catalog-items');
+            if (STATE.selectedStart && STATE.selectedEnd && STATE.selectedStart > STATE.selectedEnd) {
+                list.replaceChildren();
+                status.textContent = '开始日期不能晚于结束日期。';
+                return;
+            }
+            const key = [STATE.selectedStart||'', STATE.selectedEnd||'', STATE.selectedWarmup, STATE.selectedContext, STATE.selectedFuture].join('|');
+            if (catalogCacheData && catalogCacheKey === key) {
+                renderCatalogItems(catalogCacheData);
+                return;
+            }
+            const token = ++catalogRequest;
+            list.replaceChildren();
+            status.textContent = '正在读取实际覆盖…';
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 10000);
+            try {
+                const response = await fetch(appendDateFilters(new URL('api/catalog', SLICER_API_BASE)), {signal:controller.signal, credentials:'same-origin'});
+                const data = await response.json();
+                if (token !== catalogRequest) return;
+                if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : '覆盖信息请求失败');
+                if (!Array.isArray(data.items)) throw new Error('覆盖数据格式异常');
+                catalogCacheKey = key;
+                catalogCacheData = data;
+                renderCatalogItems(data);
+            } catch (error) {
+                if (token === catalogRequest) status.textContent = error.name === 'AbortError' ? '覆盖信息读取超时，请重试。' : '覆盖信息不可用：' + error.message;
+            } finally { clearTimeout(timer); }
+        }
+        function updateWindowParameters(skipFetch) {
+            const w = Number(document.getElementById('window-warmup').value);
+            const c = Number(document.getElementById('window-context').value);
+            const f = Number(document.getElementById('window-future').value);
+            const valid = Number.isInteger(w) && w >= 60 && w <= 200 && Number.isInteger(c) && c >= 20 && c <= 300 && Number.isInteger(f) && f >= 10 && f <= 200;
+            document.getElementById('window-summary').textContent = valid ? w + '根指标预热 + ' + c + '根背景 + ' + f + '根考核 = ' + (w+c+f) + '根/题' : '请输入范围内的整数；抽题仍使用上次有效设置。';
+            if (!valid) return;
+            STATE.selectedWarmup = w; STATE.selectedContext = c; STATE.selectedFuture = f;
+            try { localStorage.setItem('kline_window_v1', JSON.stringify({warmup:w,context:c,future:f})); } catch (_) {}
+            if (skipFetch !== true) loadCatalog();
+        }
+        function updateDateFilters() {
+            STATE.selectedStart = document.getElementById('filter-start').value;
+            STATE.selectedEnd = document.getElementById('filter-end').value;
+            loadCatalog();
+        }
+        function selectMarket(value) {
+            if (!['ALL','CN','US','CRYPTO'].includes(value)) return;
+            STATE.selectedMarket = value;
+            updateSelector('selector-market', value);
+            loadCatalog();
+        }
+        function selectTimeframe(value) {
+            if (!['ALL','15m','1H','4H','1D'].includes(value)) return;
+            STATE.selectedTimeframe = value;
+            updateSelector('selector-timeframe', value);
+            loadCatalog();
+        }
+        // 选择器高亮：只用 classList 精确增删，避免字符串替换误伤 hover: 等组合类
+        const SEL_ON = ['border-blue-500', 'bg-blue-500/20', 'text-white'];
+        const SEL_OFF = ['border-terminal-border', 'bg-terminal-card', 'text-gray-300'];
+        function updateSelector(id, value) {
+            const group = document.getElementById(id);
+            if (!group) return;
+            group.querySelectorAll('.sel-btn').forEach(btn => {
+                const on = btn.dataset.val === value;
+                btn.classList.remove(...SEL_ON, ...SEL_OFF);
+                btn.classList.add(...(on ? SEL_ON : SEL_OFF));
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        }
+        // 页面初始化时按当前状态同步一次，避免首屏两边不一致
+        function syncSelectors() {
+            updateSelector('selector-market', STATE.selectedMarket);
+            updateSelector('selector-timeframe', STATE.selectedTimeframe);
+        }
+        function resetAllStats() {
+            if (!window.confirm('确认清除此浏览器的全部模拟交易记录？无法撤销。')) return;
+            STATE.historyRecords = [];
+            saveHistory();
+            updateLobbyStatPill();
+            renderStatsView();
+        }
+        function updateLobbyStatPill() { document.getElementById('lobby-stat-pill').textContent = STATE.historyRecords.length; }
+        // --- 本地战绩存储 ---
+        function loadHistory() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) { const parsed = JSON.parse(raw); STATE.historyRecords = Array.isArray(parsed) ? parsed.filter(r => r && Number.isFinite(r.roiPct) && typeof r.revealAsset === 'string').slice(-500) : []; }
+            } catch (e) {
+                STATE.historyRecords = [];
+            }
+            updateLobbyStatPill();
+        }
+
+        function saveHistory() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE.historyRecords));
+            } catch (e) {}
+        }
+        // Only real, validated cached historical bars are accepted. No synthetic fallback.
+        async function startBlindDrill() {
+            const startBtn = document.getElementById('btn-start-drill');
+            const startLabel = document.getElementById('btn-start-label');
+            if (startBtn.disabled) return;
+            startBtn.disabled = true;
+            startLabel.textContent = '切片抽样中...';
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 12000);
+            const notice = document.getElementById('data-status');
+            try {
+                const url = new URL('api/drill/random-slice', SLICER_API_BASE);
+                url.search = new URLSearchParams({market: STATE.selectedMarket, timeframe: STATE.selectedTimeframe});
+                appendDateFilters(url);
+                const resp = await fetch(url, {signal:controller.signal, credentials:'same-origin'});
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(typeof data.detail === 'string' ? data.detail : '真实行情服务暂不可用');
+                if (!Array.isArray(data.candles) || data.candles.length !== data.warmupCount + data.initialVisible + data.futureTotal || !MARKET_RULES[data.market] || !TIMEFRAME_LABELS[data.timeframe]) throw new Error('行情响应格式异常，已停止加载');
+                if (!data.candles.every(c => ['open','high','low','close','volume'].every(k => Number.isFinite(c[k])) && c.low > 0 && c.high >= Math.max(c.open,c.close) && c.low <= Math.min(c.open,c.close) && c.volume >= 0)) throw new Error('行情含无效价格，已停止加载');
+                STATE.drillCode = data.blindCode;
+                loadDrillIntoSimulator(data, data.candles);
+                notice.textContent = '真实历史行情（价格按比例脱敏）；仅供模拟训练，不构成投资建议。';
+                switchView('simulator');
+            } catch (err) {
+                notice.textContent = err.name === 'AbortError' ? '真实行情请求超时，请稍后重试。不会生成或伪造行情。' : '未能加载真实行情：' + err.message + '。不会使用模拟走势冒充历史行情。';
+                notice.setAttribute('role','alert');
+                switchView('lobby');
+            } finally {
+                clearTimeout(timer);
+                startBtn.disabled = false;
+                startLabel.textContent = '开始刷题';
+            }
+        }
+        // 委托给挑战模块（drill_extensions.js）；模块未加载时给出提示。
+        function startChallenge(len) {
+            if (window.DrillExtensions && DrillExtensions.startChallenge) {
+                DrillExtensions.startChallenge(len);
+            } else {
+                showToast('挑战模块尚未加载完成，请稍后重试', 'warning');
+            }
+        }
+
+        function replaySpecificScenario() {
+            showToast('原始切片未保存，无法精确重刷。请返回大厅重新抽取真实历史。', 'warning');
+        }
+
+        function exitToLobby() {
+            stopAutoPlay();
+            switchView('lobby');
+        }
+
+        // --- 视图切换 ---
+        function switchView(viewName) {
+            STATE.activeView = viewName;
+            ['lobby', 'simulator', 'stats'].forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (v === viewName) {
+                    el.classList.remove('hidden');
+                    el.classList.add('flex');
+                } else {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                }
+            });
+
+            if (viewName === 'simulator') {
+                setTimeout(resizeCanvas, 20);
+            } else if (viewName === 'stats') {
+                renderStatsView();
+            }
+        }
+
+        // 将原始价格转换为相对第1根可见K线开盘价的累计百分比 (例如 +12.45% / -3.20%)
+        function toRelPctStr(rawPrice) {
+            const base = STATE.refBasePrice || 1;
+            const pct = ((rawPrice - base) / base) * 100;
+            return `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`;
+        }
+
+        function calcSMA(arr, idx, period, key) {
+            if (idx < period - 1) return null;
+            let sum = 0;
+            for (let i = idx - period + 1; i <= idx; i++) {
+                sum += arr[i][key];
+            }
+            return sum / period;
+        }
+        // --- 加载盲测题到实战训练器 (支持传入后端真实历史切片 preloadedCandles) ---
+        function loadDrillIntoSimulator(scenario, preloadedCandles = null) {
+            stopAutoPlay();
+
+            if (!Array.isArray(preloadedCandles) || !preloadedCandles.length) throw new Error('缺少真实历史行情');
+            STATE.scenario = scenario;
+            STATE.warmupCount = scenario.warmupCount;
+            STATE.initialVisible = scenario.initialVisible;
+            STATE.futureTotal = scenario.futureTotal;
+            STATE.candles = preloadedCandles;
+            STATE.refBasePrice = STATE.candles[STATE.warmupCount].open;
+            STATE.currentStep = 0;
+            STATE.isDrillFinished = false;
+            STATE.viewOffset = 0;
+
+            // 重置账户 (1.0 = 100% 净值)
+            STATE.cash = STATE.initialCapital;
+            STATE.position = null;
+            STATE.trades = [];
+            STATE.peakEquity = STATE.initialCapital;
+            STATE.maxDrawdownPct = 0;
+
+            // 严格黑盒顶栏：仅显示编号、市场规则、周期
+            const ruleCfg = MARKET_RULES[scenario.market] || MARKET_RULES.US;
+            document.getElementById('sim-blind-id').textContent = `BLIND #${STATE.drillCode}`;
+            document.getElementById('sim-market-badge').textContent = ruleCfg.badge;
+            document.getElementById('sim-tf-badge').textContent = TIMEFRAME_LABELS[scenario.timeframe] || scenario.timeframe;
+            document.getElementById('sim-rule-tag').textContent = ruleCfg.ruleTag;
+
+            // 动态生成对应市场的杠杆按钮 (A股: 1x / 美股: 1x,2x,5x / 加密: 1x,5x,10x)
+            const levGroup = document.getElementById('leverage-btn-group');
+            levGroup.className = `grid gap-2 ${ruleCfg.leverages.length === 1 ? 'grid-cols-1' : 'grid-cols-3'}`;
+            levGroup.innerHTML = ruleCfg.leverages.map(lv => `
+                <button onclick="setLeverage(${lv})" data-lev="${lv}" class="lev-btn py-1.5 rounded-lg text-xs font-mono font-semibold border transition">
+                    ${lv}x
+                </button>
+            `).join('');
+            setLeverage(ruleCfg.defaultLev);
+
+            // 做空按钮权限 (A股禁用做空)
+            const btnShort = document.getElementById('btn-sell-short');
+            btnShort.disabled = !ruleCfg.canShort;
+
+            document.getElementById('btn-finish').textContent = '交卷复盘';
+            updateProgressUI();
+            updateAccountUI();
+            updateTradeLogUI();
+            updateOHLCInfo(getLatestVisibleIndex());
+            renderChart();
+        }
+
+        // --- 色彩习惯 ---
+        function getTrendColors() {
+            return STATE.colorScheme === 'CN'
+                ? { up: '#f6465d', upBg: 'rgba(246, 70, 93, 0.15)', down: '#0ecb81', downBg: 'rgba(14, 203, 129, 0.15)' }
+                : { up: '#0ecb81', upBg: 'rgba(14, 203, 129, 0.15)', down: '#f6465d', downBg: 'rgba(246, 70, 93, 0.15)' };
+        }
+
+        function toggleColorScheme() {
+            STATE.colorScheme = STATE.colorScheme === 'CN' ? 'US' : 'CN';
+            const colors = getTrendColors();
+
+            document.querySelectorAll('.color-scheme-badge').forEach(badge => {
+                if (STATE.colorScheme === 'CN') {
+                    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#f6465d]"></span><span class="w-2 h-2 rounded-full bg-[#0ecb81]"></span><span class="text-gray-300">红涨绿跌</span>`;
+                } else {
+                    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#0ecb81]"></span><span class="w-2 h-2 rounded-full bg-[#f6465d]"></span><span class="text-gray-300">绿涨红跌</span>`;
+                }
+            });
+
+            document.getElementById('btn-buy-long').style.backgroundColor = colors.up;
+            document.getElementById('btn-sell-short').style.backgroundColor = colors.down;
+            const mLong = document.querySelector('#m-dock .md-long'), mShort = document.querySelector('#m-dock .md-short');
+            if (mLong) { mLong.style.backgroundColor = colors.up; mLong.style.borderColor = colors.up; }
+            if (mShort) { mShort.style.backgroundColor = colors.down; mShort.style.borderColor = colors.down; }
+
+            if (STATE.activeView === 'simulator') {
+                updateAccountUI();
+                updateTradeLogUI();
+                renderChart();
+            } else if (STATE.activeView === 'stats') {
+                renderStatsView();
+            }
+        }
+
+        // --- K线推进与自动播放 ---
+        function getLatestVisibleIndex() {
+            return STATE.warmupCount + STATE.initialVisible + STATE.currentStep - 1;
+        }
+
+        function getCurrentPrice() {
+            return STATE.candles[getLatestVisibleIndex()].close;
+        }
+
+        function stepForward(steps) {
+            if (STATE.isDrillFinished) return;
+            const remaining = STATE.futureTotal - STATE.currentStep;
+            if (remaining <= 0) {
+                completeDrill();
+                return;
+            }
+
+            STATE.currentStep += Math.min(steps, remaining);
+            STATE.viewOffset = 0;
+
+            const latestIdx = getLatestVisibleIndex();
+            updateProgressUI();
+            updateAccountUI();
+            updateOHLCInfo(latestIdx);
+            renderChart();
+
+            const equity = calculateEquity();
+            if (equity <= STATE.initialCapital * 0.01) {
+                stopAutoPlay();
+                showToast('保证金亏至 -100%，触发爆仓强平', 'danger');
+                completeDrill();
+                return;
+            }
+
+            if (STATE.currentStep >= STATE.futureTotal) {
+                stopAutoPlay();
+                setTimeout(completeDrill, 300);
+            }
+        }
+
+        function toggleAutoPlay() {
+            if (STATE.isDrillFinished) return;
+            STATE.isPlaying ? stopAutoPlay() : startAutoPlay();
+        }
+
+        function startAutoPlay() {
+            if (STATE.isDrillFinished) return;
+            STATE.isPlaying = true;
+            document.getElementById('autoplay-icon').textContent = '⏸';
+            document.getElementById('autoplay-label').textContent = '暂停';
+            document.getElementById('btn-autoplay').classList.add('text-amber-400');
+
+            const ms = STATE.playSpeed === 1 ? 700 : (STATE.playSpeed === 2 ? 350 : 150);
+            clearInterval(STATE.playTimer);
+            STATE.playTimer = setInterval(() => stepForward(1), ms);
+        }
+
+        function stopAutoPlay() {
+            STATE.isPlaying = false;
+            clearInterval(STATE.playTimer);
+            const icon = document.getElementById('autoplay-icon');
+            if (icon) {
+                icon.textContent = '▶';
+                document.getElementById('autoplay-label').textContent = '自动播放';
+                document.getElementById('btn-autoplay').classList.remove('text-amber-400');
+            }
+        }
+
+        function cyclePlaySpeed() {
+            const speeds = [1, 2, 5];
+            STATE.playSpeed = speeds[(speeds.indexOf(STATE.playSpeed) + 1) % speeds.length];
+            document.getElementById('btn-speed').textContent = `${STATE.playSpeed}x`;
+            if (STATE.isPlaying) startAutoPlay();
+        }
+
+        function updateProgressUI() {
+            const totalShown = STATE.initialVisible + STATE.currentStep;
+            const totalAll = STATE.initialVisible + STATE.futureTotal;
+            const pct = (STATE.currentStep / STATE.futureTotal) * 100;
+            const text = `${totalShown} / ${totalAll}`;
+            document.getElementById('header-progress').textContent = text;
+            document.getElementById('progress-text').textContent = text;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+        }
+
+        // --- 交易撮合与规则执行 ---
+        function setLeverage(lev) {
+            const rule = MARKET_RULES[STATE.scenario?.market];
+            if (rule && !rule.leverages.includes(lev)) return;
+            STATE.leverage = lev;
+            document.getElementById('display-leverage').textContent = `${lev}x`;
+            document.querySelectorAll('.lev-btn').forEach(btn => {
+                if (Number(btn.dataset.lev) === lev) {
+                    btn.className = 'lev-btn py-1.5 rounded-lg text-xs font-mono font-semibold border border-blue-500 bg-blue-500/20 text-blue-300 transition';
+                } else {
+                    btn.className = 'lev-btn py-1.5 rounded-lg text-xs font-mono font-semibold border border-terminal-border bg-terminal-card text-gray-300 hover:bg-terminal-hover transition';
+                }
+            });
+        }
+
+        function setSizePct(pct) {
+            if (!Number.isFinite(pct) || pct <= 0 || pct > 1) return;
+            STATE.orderSizePct = pct;
+            const pctInt = Math.round(pct * 100);
+            document.getElementById('display-size-pct').textContent = `${pctInt}%`;
+            const slider = document.getElementById('size-pct-slider');
+            if (slider) slider.value = pctInt;
+            document.querySelectorAll('.pct-btn').forEach(btn => {
+                if (Math.abs(Number(btn.dataset.pct) - pct) < 0.001) {
+                    btn.className = 'pct-btn py-1.5 rounded-lg text-xs font-mono font-semibold border border-cyan-500 bg-cyan-500/20 text-cyan-300 transition';
+                } else {
+                    btn.className = 'pct-btn py-1.5 rounded-lg text-xs font-mono font-semibold border border-terminal-border bg-terminal-card text-gray-300 hover:bg-terminal-hover transition';
+                }
+            });
+        }
+
+        function calculateUnrealizedPnl() {
+            if (!STATE.position) return 0;
+            const price = getCurrentPrice();
+            const { direction, entryPrice, quantity } = STATE.position;
+            return direction === 'LONG' ? (price - entryPrice) * quantity : (entryPrice - price) * quantity;
+        }
+
+        function calculateEquity() {
+            const margin = STATE.position ? STATE.position.margin : 0;
+            const equity = STATE.cash + margin + calculateUnrealizedPnl();
+            if (equity > STATE.peakEquity) STATE.peakEquity = equity;
+            const ddPct = ((STATE.peakEquity - equity) / STATE.peakEquity) * 100;
+            if (ddPct > STATE.maxDrawdownPct) STATE.maxDrawdownPct = ddPct;
+            return equity;
+        }
+
+        function executeTrade(direction) {
+            if (STATE.isDrillFinished) return;
+            if (!STATE.scenario || !['LONG','SHORT'].includes(direction)) return;
+            if (STATE.scenario.market === 'CN' && direction === 'SHORT') return;
+
+            const price = getCurrentPrice();
+            const idx = getLatestVisibleIndex();
+
+            if (STATE.position && STATE.position.direction !== direction) {
+                closePosition(true, 1.0);
+            }
+
+            if (STATE.cash < 0.005) {
+                showToast('可用保证金不足 0.5%', 'warning');
+                return;
+            }
+
+            const marginToUse = STATE.cash * STATE.orderSizePct;
+            const notional = marginToUse * STATE.leverage;
+            const qty = notional / price;
+            const fee = notional * 0.0003;
+            STATE.cash -= marginToUse;
+
+            if (!STATE.position) {
+                STATE.position = {
+                    direction,
+                    entryPrice: price,
+                    quantity: qty,
+                    margin: marginToUse - fee,
+                    leverage: STATE.leverage,
+                    lastBuyIndex: idx
+                };
+            } else {
+                const oldNotional = STATE.position.entryPrice * STATE.position.quantity;
+                const totalQty = STATE.position.quantity + qty;
+                STATE.position.entryPrice = (oldNotional + notional) / totalQty;
+                STATE.position.quantity = totalQty;
+                STATE.position.margin += (marginToUse - fee);
+                STATE.position.lastBuyIndex = idx;
+            }
+
+            const label = direction === 'LONG'
+                ? `做多 ${Math.round(STATE.orderSizePct * 100)}% (${STATE.leverage}x)`
+                : `做空 ${Math.round(STATE.orderSizePct * 100)}% (${STATE.leverage}x)`;
+            STATE.trades.push({ type: direction, price, index: idx, step: STATE.currentStep, pnlPct: null, label });
+
+            showToast(`${label} @ ${toRelPctStr(price)}`, direction === 'LONG' ? 'up' : 'down');
+            updateAccountUI();
+            updateTradeLogUI();
+            renderChart();
+        }
+
+        function closePosition(isSystemSettlement = false, ratio = 1.0) {
+            if (!STATE.position) return;
+            const idx = getLatestVisibleIndex();
+
+            // A股 T+1 限制校验
+            if (!isSystemSettlement && STATE.scenario.market === 'CN' && idx <= STATE.position.lastBuyIndex) {
+                showToast('T+1 限制：需至少推进 1 根K线后才可平仓', 'warning');
+                return;
+            }
+
+            const price = getCurrentPrice();
+            const closeRatio = Math.min(1, Math.max(0.1, ratio));
+            const totalUnrealized = calculateUnrealizedPnl();
+            const realizedPnl = totalUnrealized * closeRatio;
+            const closedMargin = STATE.position.margin * closeRatio;
+            const closedQty = STATE.position.quantity * closeRatio;
+            const fee = closedQty * price * 0.0003;
+            const netPnl = realizedPnl - fee;
+
+            STATE.cash = Math.max(0, STATE.cash + closedMargin + netPnl);
+            const dirText = STATE.position.direction === 'LONG' ? '平多' : '平空';
+            const label = closeRatio < 0.99 ? `${dirText} ${Math.round(closeRatio * 100)}%` : `全平 ${dirText}`;
+
+            STATE.trades.push({
+                type: 'CLOSE',
+                price,
+                index: idx,
+                step: STATE.currentStep,
+                pnlPct: netPnl * 100, // 占初始总资金的百分比变动
+                label
+            });
+
+            if (closeRatio >= 0.99) {
+                STATE.position = null;
+            } else {
+                STATE.position.quantity -= closedQty;
+                STATE.position.margin -= closedMargin;
+            }
+
+            if (!isSystemSettlement) {
+                const pnlPct = netPnl * 100;
+                const sign = pnlPct >= 0 ? '+' : '';
+                showToast(`${label} @ ${toRelPctStr(price)} (${sign}${pnlPct.toFixed(2)}%)`, pnlPct >= 0 ? 'up' : 'down');
+            }
+
+            updateAccountUI();
+            updateTradeLogUI();
+            renderChart();
+        }
+
+        function updateAccountUI() {
+            const colors = getTrendColors();
+            const equity = calculateEquity();
+            const totalRoi = (equity - STATE.initialCapital) * 100;
+            const availPct = equity > 0 ? Math.max(0, (STATE.cash / equity) * 100) : 0;
+            const price = getCurrentPrice();
+            const idx = getLatestVisibleIndex();
+
+            const roiEl = document.getElementById('acc-total-roi');
+            const sign = totalRoi >= 0 ? '+' : '';
+            roiEl.textContent = `${sign}${totalRoi.toFixed(2)}%`;
+            roiEl.style.color = totalRoi > 0.005 ? colors.up : (totalRoi < -0.005 ? colors.down : '#ffffff');
+
+            document.getElementById('acc-available-pct').textContent = `${availPct.toFixed(1)}%`;
+            document.getElementById('acc-last-pct').textContent = toRelPctStr(price);
+
+            const unPnlPct = calculateUnrealizedPnl() * 100;
+            const pctEl = document.getElementById('acc-pnl-pct');
+            pctEl.textContent = `${unPnlPct >= 0 ? '+' : ''}${unPnlPct.toFixed(2)}%`;
+
+            if (unPnlPct > 0.005) {
+                pctEl.style.color = colors.up;
+                pctEl.style.backgroundColor = colors.upBg;
+            } else if (unPnlPct < -0.005) {
+                pctEl.style.color = colors.down;
+                pctEl.style.backgroundColor = colors.downBg;
+            } else {
+                pctEl.style.color = 'var(--kl-muted, #d1d5db)';
+                pctEl.style.backgroundColor = 'var(--kl-card, #181d29)';
+            }
+
+            const btnCloseHalf = document.getElementById('btn-close-half');
+            const btnClose = document.getElementById('btn-close-pos');
+            const posBadge = document.getElementById('pos-badge');
+            const emptyState = document.getElementById('pos-empty-state');
+            const activeState = document.getElementById('pos-active-state');
+            const t1Notice = document.getElementById('pos-t1-notice');
+
+            if (STATE.position) {
+                const isT1Locked = STATE.scenario.market === 'CN' && idx <= STATE.position.lastBuyIndex;
+                btnCloseHalf.disabled = isT1Locked;
+                btnClose.disabled = isT1Locked;
+                btnClose.textContent = isT1Locked ? 'T+1 锁定中' : '全部平仓 100%';
+                t1Notice.classList.toggle('hidden', !isT1Locked);
+
+                emptyState.classList.add('hidden');
+                activeState.classList.remove('hidden');
+
+                const isLong = STATE.position.direction === 'LONG';
+                const dirColor = isLong ? colors.up : colors.down;
+                const notionalPct = equity > 0 ? ((STATE.position.quantity * price) / equity) * 100 : 0;
+
+                posBadge.textContent = `${isLong ? '持多' : '持空'} ${notionalPct.toFixed(0)}%`;
+                posBadge.style.color = dirColor;
+                posBadge.style.backgroundColor = isLong ? colors.upBg : colors.downBg;
+
+                const dirLevEl = document.getElementById('pos-dir-lev');
+                dirLevEl.textContent = `${isLong ? '做多' : '做空'} · ${STATE.position.leverage}x`;
+                dirLevEl.style.color = dirColor;
+
+                document.getElementById('pos-entry').textContent = toRelPctStr(STATE.position.entryPrice);
+                document.getElementById('pos-notional').textContent = `${notionalPct.toFixed(1)}%`;
+
+                const unEl = document.getElementById('pos-unrealized');
+                unEl.textContent = `${unPnlPct >= 0 ? '+' : ''}${unPnlPct.toFixed(2)}%`;
+                unEl.style.color = unPnlPct >= 0 ? colors.up : colors.down;
+            } else {
+                btnCloseHalf.disabled = true;
+                btnClose.disabled = true;
+                btnClose.textContent = '全部平仓 100%';
+                t1Notice.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                activeState.classList.add('hidden');
+                posBadge.textContent = '空仓 0%';
+                posBadge.style.color = 'var(--kl-muted, #848e9c)';
+                posBadge.style.backgroundColor = '#181d29';
+            }
+        }
+
+        function updateTradeLogUI() {
+            const listEl = document.getElementById('trade-log-list');
+            document.getElementById('trade-count').textContent = `${STATE.trades.length} 笔`;
+
+            if (STATE.trades.length === 0) {
+                listEl.innerHTML = `<div class="text-terminal-muted text-[11px]">暂无成交</div>`;
+                return;
+            }
+
+            const colors = getTrendColors();
+            listEl.innerHTML = STATE.trades.slice().reverse().map(t => {
+                const c = t.type === 'LONG' ? colors.up : (t.type === 'SHORT' ? colors.down : '#9ca3af');
+                const pnlHtml = t.pnlPct !== null
+                    ? `<span style="color:${t.pnlPct >= 0 ? colors.up : colors.down}">${t.pnlPct >= 0 ? '+' : ''}${t.pnlPct.toFixed(2)}%</span>`
+                    : `<span class="text-terminal-muted">开仓</span>`;
+
+                return `
+                    <div class="flex items-center justify-between bg-terminal-bg/80 px-2.5 py-1.5 rounded border border-terminal-border/60">
+                        <span class="font-semibold" style="color:${c}">${t.label}</span>
+                        <div class="flex items-center gap-2 tabular-nums">
+                            <span class="text-gray-300">@${toRelPctStr(t.price)}</span>
+                            ${pnlHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- 交卷揭晓黑盒真相 ---
+        function finishDrillEarly() {
+            if (STATE.isDrillFinished) {
+                openReviewModal();
+                return;
+            }
+            completeDrill();
+        }
+
+        function completeDrill() {
+            if (STATE.isDrillFinished || !STATE.scenario) return;
+            stopAutoPlay();
+            if (STATE.position) closePosition(true, 1.0);
+
+            STATE.currentStep = STATE.futureTotal;
+            STATE.isDrillFinished = true;
+            updateProgressUI();
+            updateAccountUI();
+            updateTradeLogUI();
+            renderChart();
+
+            document.getElementById('btn-finish').textContent = '查看揭晓';
+
+            const finalEquity = STATE.cash;
+            const roiPct = (finalEquity - STATE.initialCapital) * 100;
+            const equityIndexPct = finalEquity * 100;
+
+            const closedTrades = STATE.trades.filter(t => t.pnlPct !== null);
+            const winTrades = closedTrades.filter(t => t.pnlPct > 0);
+            const tradeWinRate = closedTrades.length > 0 ? `${((winTrades.length / closedTrades.length) * 100).toFixed(0)}%` : '--';
+
+            // 保存至本地战绩
+            const ruleCfg = MARKET_RULES[STATE.scenario.market] || MARKET_RULES.US;
+            STATE.historyRecords.push({
+                blindCode: STATE.drillCode,
+                scenarioId: STATE.scenario.id,
+                revealAsset: STATE.scenario.revealAsset,
+                marketBadge: ruleCfg.badge,
+                tfLabel: TIMEFRAME_LABELS[STATE.scenario.timeframe] || STATE.scenario.timeframe,
+                roiPct: Number(roiPct.toFixed(2)),
+                timestamp: new Date().toISOString().slice(0, 16).replace('T', ' ')
+            });
+            STATE.historyRecords = STATE.historyRecords.slice(-500);
+            saveHistory();
+
+            // 填充揭晓弹窗 (全百分比)
+            const colors = getTrendColors();
+            document.getElementById('modal-blind-id').textContent = `BLIND #${STATE.drillCode} 复盘揭晓`;
+            document.getElementById('modal-reveal-asset').textContent = STATE.scenario.revealAsset;
+
+            const roiEl = document.getElementById('modal-roi');
+            roiEl.textContent = `${roiPct >= 0 ? '+' : ''}${roiPct.toFixed(2)}%`;
+            roiEl.style.color = roiPct >= 0 ? colors.up : colors.down;
+
+            document.getElementById('modal-final-equity').textContent = `${equityIndexPct.toFixed(2)}%`;
+            document.getElementById('modal-trade-stats').textContent = `${closedTrades.length} 笔 / ${tradeWinRate}`;
+            document.getElementById('modal-max-dd').textContent = `-${STATE.maxDrawdownPct.toFixed(2)}%`;
+            document.getElementById('modal-analysis-text').textContent = STATE.scenario.analysis;
+
+            const modalLog = document.getElementById('modal-trade-log');
+            if (STATE.trades.length === 0) {
+                modalLog.innerHTML = `<div class="text-terminal-muted text-center py-2 font-sans">本局未进行任何买卖操作</div>`;
+            } else {
+                modalLog.innerHTML = STATE.trades.map(t => {
+                    const c = t.type === 'LONG' ? colors.up : (t.type === 'SHORT' ? colors.down : '#9ca3af');
+                    const pnlStr = t.pnlPct !== null
+                        ? `<span style="color:${t.pnlPct >= 0 ? colors.up : colors.down}">${t.pnlPct >= 0 ? '+' : ''}${t.pnlPct.toFixed(2)}%</span>`
+                        : `<span class="text-terminal-muted">开仓</span>`;
+                    return `<div class="flex justify-between py-1 border-b border-terminal-border/40 last:border-0">
+                        <span style="color:${c}">${t.label}</span>
+                        <span>位置 ${toRelPctStr(t.price)} · ${pnlStr}</span>
+                    </div>`;
+                }).join('');
+            }
+
+            openReviewModal();
+        }
+
+        function openReviewModal() {
+            const modal = document.getElementById('review-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeReviewModal() {
+            const modal = document.getElementById('review-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function nextSameConditionDrill() {
+            closeReviewModal();
+            startBlindDrill();
+        }
+
+        function returnToReselect() {
+            closeReviewModal();
+            switchView('lobby');
+        }
+
+        // --- 战绩统计视图渲染 ---
+        function renderStatsView() {
+            const records = STATE.historyRecords;
+            const colors = getTrendColors();
+            const total = records.length;
+            const wins = records.filter(r => r.roiPct > 0).length;
+            const winRate = total > 0 ? (wins / total) * 100 : 0;
+            const sumRoi = records.reduce((acc, r) => acc + r.roiPct, 0);
+
+            document.getElementById('stats-total-count').textContent = `${total} 题`;
+            document.getElementById('stats-win-rate').textContent = `${winRate.toFixed(1)}%`;
+
+            const cumEl = document.getElementById('stats-cum-roi');
+            cumEl.textContent = `${sumRoi >= 0 ? '+' : ''}${sumRoi.toFixed(2)}%`;
+            cumEl.style.color = sumRoi >= 0 ? colors.up : colors.down;
+
+            const tbody = document.getElementById('history-table-body');
+            if (total === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-terminal-muted font-sans">暂无盲测记录</td></tr>`;
+            } else {
+                tbody.innerHTML = records.slice().reverse().map(r => {
+                    const c = r.roiPct >= 0 ? colors.up : colors.down;
+                    return `
+                        <tr class="hover:bg-terminal-card/50">
+                            <td class="py-3 px-4 text-amber-400 font-bold">#${escapeHtml(r.blindCode)}</td>
+                            <td class="py-3 px-4 font-sans text-gray-200">
+                                <div>${escapeHtml(r.revealAsset)}</div>
+                                <div class="text-[11px] text-terminal-muted font-mono">${escapeHtml(r.timestamp)}</div>
+                            </td>
+                            <td class="py-3 px-4 text-gray-300">${escapeHtml(r.marketBadge)} · ${escapeHtml(r.tfLabel)}</td>
+                            <td class="py-3 px-4 text-right font-bold tabular-nums" style="color:${c}">${r.roiPct >= 0 ? '+' : ''}${r.roiPct.toFixed(2)}%</td>
+                            <td class="py-3 px-4 text-center font-sans">
+                                <button onclick="replaySpecificScenario()" class="px-2.5 py-1 rounded bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/30 font-semibold transition">
+                                    重刷说明
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            setTimeout(() => drawEquityCurveCanvas(records), 20);
+        }
+
+        function drawEquityCurveCanvas(records) {
+            const canvas = document.getElementById('equityCurveCanvas');
+            const wrap = document.getElementById('equity-chart-wrap');
+            if (!canvas || !wrap) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            const width = wrap.clientWidth;
+            const height = wrap.clientHeight || 208;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            refreshPalette();
+            ctx.fillStyle = CHART_P.bg;
+            ctx.fillRect(0, 0, width, height);
+
+            const points = [0];
+            let acc = 0;
+            records.forEach(r => { acc += r.roiPct; points.push(acc); });
+
+            const padL = 46, padR = 16, padT = 16, padB = 20;
+            const plotW = width - padL - padR;
+            const plotH = height - padT - padB;
+
+            let minVal = Math.min(0, ...points);
+            let maxVal = Math.max(10, ...points);
+            const span = (maxVal - minVal) || 10;
+            minVal -= span * 0.1;
+            maxVal += span * 0.1;
+
+            const valToY = v => padT + plotH - ((v - minVal) / (maxVal - minVal)) * plotH;
+            const idxToX = i => padL + (points.length === 1 ? plotW / 2 : (i / (points.length - 1)) * plotW);
+
+            ctx.strokeStyle = CHART_P.grid;
+            ctx.font = '10px "JetBrains Mono", monospace';
+            ctx.fillStyle = CHART_P.muted;
+            ctx.textAlign = 'right';
+
+            for (let g = 0; g <= 3; g++) {
+                const v = minVal + ((maxVal - minVal) / 3) * g;
+                const y = Math.round(valToY(v)) + 0.5;
+                ctx.beginPath();
+                ctx.moveTo(padL, y);
+                ctx.lineTo(width - padR, y);
+                ctx.stroke();
+                ctx.fillText(`${v >= 0 ? '+' : ''}${v.toFixed(0)}%`, padL - 6, y + 3);
+            }
+
+            const zeroY = Math.round(valToY(0)) + 0.5;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(padL, zeroY);
+            ctx.lineTo(width - padR, zeroY);
+            ctx.stroke();
+            ctx.restore();
+
+            if (points.length <= 1) return;
+
+            ctx.beginPath();
+            points.forEach((v, i) => {
+                const x = idxToX(i);
+                const y = valToY(v);
+                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        // --- MA 均线开关与 Canvas K线渲染 ---
+        function toggleMA(key) {
+            STATE.maVisibility[key] = !STATE.maVisibility[key];
+            document.getElementById(`btn-${key}`).classList.toggle('opacity-40', !STATE.maVisibility[key]);
+            renderChart();
+        }
+
+        function resetChartZoom() {
+            STATE.barWidth = 9;
+            STATE.viewOffset = 0;
+            renderChart();
+        }
+
+        function updateOHLCInfo(idx) {
+            if (idx < 0 || idx >= STATE.candles.length) return;
+            const c = STATE.candles[idx];
+            const prev = idx > 0 ? STATE.candles[idx - 1] : c;
+            const chgPct = ((c.close - prev.close) / prev.close) * 100;
+            const colors = getTrendColors();
+
+            document.getElementById('info-index').textContent = `${idx - STATE.warmupCount + 1}/100`;
+            document.getElementById('info-open').textContent = formatPrice(c.open);
+            document.getElementById('info-high').textContent = formatPrice(c.high);
+            document.getElementById('info-low').textContent = formatPrice(c.low);
+            document.getElementById('info-close').textContent = formatPrice(c.close);
+
+            const chgEl = document.getElementById('info-change');
+            chgEl.textContent = `${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%`;
+            chgEl.style.color = chgPct >= 0 ? colors.up : colors.down;
+
+            document.getElementById('info-vol').textContent = formatVolume(c.volume);
+            document.getElementById('val-ma5').textContent = c.ma5 ? formatPrice(c.ma5) : '--';
+            document.getElementById('val-ma10').textContent = c.ma10 ? formatPrice(c.ma10) : '--';
+            document.getElementById('val-ma20').textContent = c.ma20 ? formatPrice(c.ma20) : '--';
+            document.getElementById('val-ma60').textContent = c.ma60 ? formatPrice(c.ma60) : '--';
+        }
+
+        const canvas = document.getElementById('klineCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            if (STATE.activeView === 'stats') {
+                drawEquityCurveCanvas(STATE.historyRecords);
+                return;
+            }
+            const container = document.getElementById('chart-container');
+            if (!container) return;
+            const rect = container.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            renderChart();
+        }
+
+        function renderChart() {
+            if (!STATE.candles.length) return;
+            const container = document.getElementById('chart-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            if (width <= 0 || height <= 0) return;
+
+            const colors = getTrendColors();
+            refreshPalette();
+            ctx.fillStyle = CHART_P.bg;
+            ctx.fillRect(0, 0, width, height);
+
+            const rightAxisW = 66;
+            const bottomAxisH = 22;
+            const chartW = width - rightAxisW;
+            const totalChartH = height - bottomAxisH;
+            const mainH = Math.floor(totalChartH * (STATE.indicatorLayoutRatio || 0.72));
+            const volTop = mainH + 6;
+            const volH = totalChartH - volTop;
+
+            const latestIdx = getLatestVisibleIndex();
+            const barSpacing = STATE.barWidth;
+            const maxVisibleBars = Math.max(15, Math.floor(chartW / barSpacing));
+
+            let endIdx = latestIdx + 6 - STATE.viewOffset;
+            let startIdx = endIdx - maxVisibleBars + 1;
+            if (startIdx < STATE.warmupCount) {
+                startIdx = STATE.warmupCount;
+                endIdx = startIdx + maxVisibleBars - 1;
+            }
+
+            let minPrice = Infinity, maxPrice = -Infinity, maxVol = 0;
+            for (let i = startIdx; i <= Math.min(endIdx, latestIdx); i++) {
+                const c = STATE.candles[i];
+                if (c.low < minPrice) minPrice = c.low;
+                if (c.high > maxPrice) maxPrice = c.high;
+                if (STATE.maVisibility.ma5 && c.ma5) { minPrice = Math.min(minPrice, c.ma5); maxPrice = Math.max(maxPrice, c.ma5); }
+                if (STATE.maVisibility.ma10 && c.ma10) { minPrice = Math.min(minPrice, c.ma10); maxPrice = Math.max(maxPrice, c.ma10); }
+                if (STATE.maVisibility.ma20 && c.ma20) { minPrice = Math.min(minPrice, c.ma20); maxPrice = Math.max(maxPrice, c.ma20); }
+                if (STATE.maVisibility.ma60 && c.ma60) { minPrice = Math.min(minPrice, c.ma60); maxPrice = Math.max(maxPrice, c.ma60); }
+                if (c.volume > maxVol) maxVol = c.volume;
+            }
+
+            if (STATE.position) {
+                minPrice = Math.min(minPrice, STATE.position.entryPrice);
+                maxPrice = Math.max(maxPrice, STATE.position.entryPrice);
+            }
+
+            const pricePad = (maxPrice - minPrice) * 0.08 || maxPrice * 0.02;
+            minPrice -= pricePad;
+            maxPrice += pricePad;
+            const priceRange = maxPrice - minPrice;
+
+            const priceToY = p => mainH - ((p - minPrice) / priceRange) * (mainH - 16) - 8;
+            const yToPrice = y => minPrice + ((mainH - 8 - y) / (mainH - 16)) * priceRange;
+            const volToY = v => volTop + volH - (v / (maxVol || 1)) * (volH - 14);
+            const idxToX = i => (i - startIdx) * barSpacing + barSpacing * 0.5;
+
+            // 网格
+            ctx.strokeStyle = CHART_P.grid;
+            ctx.lineWidth = 1;
+            ctx.font = '11px "JetBrains Mono", monospace';
+            ctx.fillStyle = CHART_P.muted;
+            ctx.textAlign = 'left';
+
+            for (let r = 0; r <= 5; r++) {
+                const y = Math.round((mainH / 5) * r) + 0.5;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(chartW, y);
+                ctx.stroke();
+                if (r > 0 && r < 5) ctx.fillText(formatPrice(yToPrice(y)), chartW + 6, y + 4);
+            }
+
+            ctx.strokeStyle = CHART_P.axis;
+            ctx.beginPath();
+            ctx.moveTo(0, mainH + 0.5); ctx.lineTo(width, mainH + 0.5);
+            ctx.moveTo(chartW + 0.5, 0); ctx.lineTo(chartW + 0.5, height);
+            ctx.moveTo(0, totalChartH + 0.5); ctx.lineTo(width, totalChartH + 0.5);
+            ctx.stroke();
+
+            // 推演分界虚线
+            const boundaryIdx = STATE.warmupCount + STATE.initialVisible - 1;
+            if (boundaryIdx >= startIdx && boundaryIdx <= endIdx) {
+                const bx = Math.round(idxToX(boundaryIdx) + barSpacing * 0.5) + 0.5;
+                ctx.save();
+                ctx.strokeStyle = 'rgba(59, 130, 246, 0.35)';
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(bx, 0);
+                ctx.lineTo(bx, totalChartH);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // K线与成交量
+            const bodyW = Math.max(2, Math.floor(barSpacing * 0.68));
+            for (let i = startIdx; i <= Math.min(endIdx, latestIdx); i++) {
+                const c = STATE.candles[i];
+                const x = idxToX(i);
+                const isUp = c.close >= c.open;
+                const barColor = isUp ? colors.up : colors.down;
+
+                ctx.strokeStyle = barColor;
+                ctx.beginPath();
+                ctx.moveTo(Math.round(x) + 0.5, priceToY(c.high));
+                ctx.lineTo(Math.round(x) + 0.5, priceToY(c.low));
+                ctx.stroke();
+
+                const yOpen = priceToY(c.open);
+                const yClose = priceToY(c.close);
+                ctx.fillStyle = barColor;
+                ctx.fillRect(Math.round(x - bodyW / 2), Math.min(yOpen, yClose), bodyW, Math.max(1.5, Math.abs(yClose - yOpen)));
+
+                const vy = volToY(c.volume);
+                ctx.globalAlpha = 0.72;
+                ctx.fillRect(Math.round(x - bodyW / 2), vy, bodyW, totalChartH - vy);
+                ctx.globalAlpha = 1.0;
+
+                const relIdx = i - STATE.warmupCount + 1;
+                if (relIdx % 10 === 0) {
+                    ctx.fillStyle = CHART_P.muted;
+                    ctx.font = '10px "JetBrains Mono", monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`#${relIdx}`, x, height - 7);
+                }
+            }
+
+            // 主图 MA 均线
+            [
+                { key: 'ma5', color: '#fbbf24' },
+                { key: 'ma10', color: '#22d3ee' },
+                { key: 'ma20', color: '#c084fc' },
+                { key: 'ma60', color: '#3b82f6' }
+            ].forEach(cfg => {
+                if (!STATE.maVisibility[cfg.key]) return;
+                ctx.strokeStyle = cfg.color;
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                let started = false;
+                for (let i = startIdx; i <= Math.min(endIdx, latestIdx); i++) {
+                    const val = STATE.candles[i][cfg.key];
+                    if (val === null) continue;
+                    const x = idxToX(i), y = priceToY(val);
+                    if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            });
+
+            // 副图 VOL MA5 / MA10
+            [
+                { key: 'volMa5', color: '#fbbf24' },
+                { key: 'volMa10', color: '#22d3ee' }
+            ].forEach(cfg => {
+                ctx.strokeStyle = cfg.color;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                let started = false;
+                for (let i = startIdx; i <= Math.min(endIdx, latestIdx); i++) {
+                    const val = STATE.candles[i][cfg.key];
+                    if (val === null) continue;
+                    const x = idxToX(i), y = volToY(val);
+                    if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            });
+
+            ctx.fillStyle = CHART_P.muted;
+            ctx.font = '10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText('VOL MA5/10', 8, volTop + 11);
+
+            // 持仓均价线 (百分比显示)
+            if (STATE.position) {
+                const entryY = Math.round(priceToY(STATE.position.entryPrice)) + 0.5;
+                const isLong = STATE.position.direction === 'LONG';
+                const posColor = isLong ? colors.up : colors.down;
+
+                ctx.save();
+                ctx.strokeStyle = posColor;
+                ctx.lineWidth = 1.3;
+                ctx.setLineDash([5, 3]);
+                ctx.beginPath();
+                ctx.moveTo(0, entryY);
+                ctx.lineTo(chartW, entryY);
+                ctx.stroke();
+                ctx.restore();
+
+                const tag = `${isLong ? '多' : '空'} ${toRelPctStr(STATE.position.entryPrice)}`;
+                ctx.fillStyle = posColor;
+                ctx.fillRect(6, entryY - 15, ctx.measureText(tag).width + 10, 14);
+                ctx.fillStyle = CHART_P.text;
+                ctx.font = 'bold 10px "JetBrains Mono", monospace';
+                ctx.fillText(tag, 11, entryY - 4);
+            }
+
+            // 买卖点标记
+            STATE.trades.forEach(t => {
+                if (t.index < startIdx || t.index > Math.min(endIdx, latestIdx)) return;
+                const c = STATE.candles[t.index];
+                const x = idxToX(t.index);
+                const markerY = t.type === 'LONG' ? priceToY(c.low) + 15 : (t.type === 'SHORT' ? priceToY(c.high) - 15 : priceToY(c.close));
+                const bg = t.type === 'LONG' ? colors.up : (t.type === 'SHORT' ? colors.down : '#f59e0b');
+                const txt = t.type === 'LONG' ? 'B' : (t.type === 'SHORT' ? 'S' : '平');
+
+                ctx.fillStyle = bg;
+                ctx.beginPath();
+                ctx.arc(x, markerY, 7.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = CHART_P.text;
+                ctx.font = 'bold 10px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(txt, x, markerY + 0.5);
+                ctx.textBaseline = 'alphabetic';
+            });
+
+            // 最新价格标签
+            const lastC = STATE.candles[latestIdx];
+            const lastY = Math.round(priceToY(lastC.close)) + 0.5;
+            const lastColor = lastC.close >= lastC.open ? colors.up : colors.down;
+
+            ctx.save();
+            ctx.strokeStyle = lastColor;
+            ctx.globalAlpha = 0.45;
+            ctx.setLineDash([2, 2]);
+            ctx.beginPath();
+            ctx.moveTo(0, lastY);
+            ctx.lineTo(chartW, lastY);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = lastColor;
+            ctx.fillRect(chartW + 1, lastY - 9, rightAxisW - 2, 18);
+            ctx.fillStyle = CHART_P.text;
+            ctx.font = 'bold 11px "JetBrains Mono", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(formatPrice(lastC.close), chartW + 6, lastY + 4);
+
+            // 十字准星
+            if (STATE.mouseX >= 0 && STATE.mouseX <= chartW && STATE.mouseY >= 0 && STATE.mouseY <= totalChartH) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+                ctx.setLineDash([3, 3]);
+                const hy = Math.round(STATE.mouseY) + 0.5;
+                ctx.beginPath(); ctx.moveTo(0, hy); ctx.lineTo(chartW, hy); ctx.stroke();
+
+                const targetIdx = startIdx + Math.floor(STATE.mouseX / barSpacing);
+                const vx = targetIdx >= startIdx && targetIdx <= Math.min(endIdx, latestIdx)
+                    ? Math.round(idxToX(targetIdx)) + 0.5
+                    : Math.round(STATE.mouseX) + 0.5;
+                ctx.beginPath(); ctx.moveTo(vx, 0); ctx.lineTo(vx, totalChartH); ctx.stroke();
+                ctx.restore();
+
+                if (STATE.mouseY <= mainH) {
+                    ctx.fillStyle = CHART_P.axis;
+                    ctx.fillRect(chartW + 1, hy - 9, rightAxisW - 2, 18);
+                    ctx.fillStyle = CHART_P.text;
+                    ctx.font = '11px "JetBrains Mono", monospace';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(formatPrice(yToPrice(STATE.mouseY)), chartW + 6, hy + 4);
+                }
+
+                if (targetIdx >= startIdx && targetIdx <= Math.min(endIdx, latestIdx)) {
+                    ctx.fillStyle = CHART_P.axis;
+                    ctx.fillRect(vx - 18, totalChartH + 1, 36, bottomAxisH - 2);
+                    ctx.fillStyle = CHART_P.text;
+                    ctx.font = '10px "JetBrains Mono", monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`#${targetIdx - STATE.warmupCount + 1}`, vx, height - 7);
+                }
+            }
+        }
+
+        // --- Canvas 鼠标与键盘事件 ---
+        function pointFromEvent(e) {
+            const rect = canvas.getBoundingClientRect();
+            const src = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+            return { x: src.clientX - rect.left, y: src.clientY - rect.top, rect };
+        }
+
+        // Pointer events cover both mouse hover and touch/drag readout.
+        canvas.addEventListener('pointermove', (e) => {
+            if (e.pointerType === 'touch' && !STATE.isDragging) e.preventDefault();
+            const { x, y, rect } = pointFromEvent(e);
+
+            if (STATE.isDragging) {
+                const barShift = Math.round((x - STATE.dragStartX) / STATE.barWidth);
+                const maxOffset = Math.max(0, getLatestVisibleIndex() - STATE.warmupCount - 20);
+                STATE.viewOffset = Math.max(0, Math.min(maxOffset, STATE.dragStartOffset + barShift));
+                renderChart();
+                return;
+            }
+
+            STATE.mouseX = x;
+            STATE.mouseY = y;
+
+            const chartW = rect.width - 66;
+            const latestIdx = getLatestVisibleIndex();
+            const maxVisibleBars = Math.max(15, Math.floor(chartW / STATE.barWidth));
+            let endIdx = latestIdx + 6 - STATE.viewOffset;
+            let startIdx = Math.max(STATE.warmupCount, endIdx - maxVisibleBars + 1);
+            const targetIdx = startIdx + Math.floor(x / STATE.barWidth);
+
+            updateOHLCInfo(targetIdx >= startIdx && targetIdx <= latestIdx ? targetIdx : latestIdx);
+            renderChart();
+        });
+
+        canvas.addEventListener('pointerleave', () => {
+            STATE.mouseX = -1;
+            STATE.mouseY = -1;
+            STATE.isDragging = false;
+            updateOHLCInfo(getLatestVisibleIndex());
+            renderChart();
+        });
+
+        canvas.addEventListener('pointerdown', (e) => {
+            const { x } = pointFromEvent(e);
+            if (e.pointerId !== undefined && canvas.setPointerCapture) {
+                try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+            STATE.isDragging = true;
+            STATE.dragStartX = x;
+            STATE.dragStartOffset = STATE.viewOffset;
+        });
+
+        canvas.addEventListener('pointerup', () => { STATE.isDragging = false; });
+        canvas.addEventListener('pointercancel', () => { STATE.isDragging = false; });
+        window.addEventListener('pointerup', () => { STATE.isDragging = false; });
+
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            STATE.barWidth = Math.max(4, Math.min(28, STATE.barWidth + (e.deltaY < 0 ? 1.5 : -1.5)));
+            renderChart();
+        }, { passive: false });
+
+        // 移动端双指捏合缩放
+        let pinchDist = 0, pinchBarWidth = 10;
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 2) {
+                pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                pinchBarWidth = STATE.barWidth;
+                STATE.isDragging = false;
+            }
+        }, { passive: true });
+        canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 2 && pinchDist > 0) {
+                e.preventDefault();
+                const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                STATE.barWidth = Math.max(4, Math.min(28, pinchBarWidth * (d / pinchDist)));
+                renderChart();
+            }
+        }, { passive: false });
+        canvas.addEventListener('touchend', () => { pinchDist = 0; }, { passive: true });
+
+        // ---- 街机级键盘操作：手不离键盘即可连刷 ----
+        let holdTimer = null;
+        function kbFlash(text) {
+            try { showToast(text, 'up'); } catch (_) {}
+        }
+        function startHoldStep() {
+            if (holdTimer) return;
+            holdTimer = setInterval(() => {
+                if (STATE.activeView !== 'simulator' || STATE.isDrillFinished) { stopHoldStep(); return; }
+                stepForward(1);
+            }, 125);   // 约 8 根/秒
+        }
+        function stopHoldStep() {
+            if (holdTimer) { clearInterval(holdTimer); holdTimer = null; }
+        }
+        window.addEventListener('keydown', (e) => {
+            if (STATE.activeView !== 'simulator') return;
+            const tag = (e.target && e.target.tagName) || '';
+            if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;   // 不干扰输入框
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+            const modal = document.getElementById('review-modal');
+            if (modal && modal.classList.contains('flex')) {
+                if (e.code === 'Enter' || e.code === 'Space') {
+                    e.preventDefault();
+                    nextSameConditionDrill();
+                }
+                return;
+            }
+            if (e.repeat && e.code === 'ArrowRight') return;   // 长按由定时器接管
+
+            switch (e.code) {
+                case 'Space':
+                    e.preventDefault(); stepForward(1); break;
+                case 'ArrowRight':
+                    e.preventDefault(); stepForward(1); startHoldStep(); break;
+                case 'KeyB':
+                    e.preventDefault(); executeTrade('LONG'); kbFlash('做多'); break;
+                case 'KeyS':
+                    e.preventDefault(); executeTrade('SHORT'); kbFlash('做空'); break;
+                case 'KeyC':
+                    e.preventDefault(); closePosition(false, 1); kbFlash('全部平仓'); break;
+                case 'KeyH':
+                    e.preventDefault(); closePosition(false, 0.5); kbFlash('平掉一半'); break;
+                case 'Digit1': e.preventDefault(); setSizePct(0.25); kbFlash('仓位 25%'); break;
+                case 'Digit2': e.preventDefault(); setSizePct(0.5);  kbFlash('仓位 50%'); break;
+                case 'Digit3': e.preventDefault(); setSizePct(0.75); kbFlash('仓位 75%'); break;
+                case 'Digit4': e.preventDefault(); setSizePct(1);    kbFlash('仓位 100%'); break;
+                case 'KeyP':
+                    e.preventDefault(); toggleAutoPlay(); break;
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowRight') stopHoldStep();
+        });
+        window.addEventListener('blur', stopHoldStep);
+
+        // --- 格式化与轻提示 ---
+        function formatPrice(p) {
+            return p >= 10 ? p.toFixed(2) : p.toFixed(3);
+        }
+        // --- 格式化 (纯百分比化，绝不输出任何绝对股价或货币符号) ---
+        function formatPrice(p) {
+            return toRelPctStr(p);
+        }
+
+        function formatVolume(v) {
+            if (v >= 1000000) return (v / 1000000).toFixed(2) + 'M';
+            if (v >= 1000) return (v / 1000).toFixed(1) + 'K';
+            return v.toString();
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = getTrendColors();
+            const el = document.createElement('div');
+            el.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold shadow-xl border backdrop-blur-md transition-all duration-200';
+            if (type === 'up') {
+                el.style.backgroundColor = 'var(--kl-panel, rgba(18,22,31,.92))';
+                el.style.borderColor = colors.up;
+                el.style.color = colors.up;
+            } else if (type === 'down') {
+                el.style.backgroundColor = 'var(--kl-panel, rgba(18,22,31,.92))';
+                el.style.borderColor = colors.down;
+                el.style.color = colors.down;
+            } else {
+                el.className += ' bg-terminal-card/95 border-amber-500/50 text-amber-200';
+            }
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 2000);
+        }
+
+        // --- 初始化 ---
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('DOMContentLoaded', () => {
+            loadHistory();
+            try {
+                const w = JSON.parse(localStorage.getItem('kline_window_v1'));
+                if (w) {
+                    const nearest = (value, choices, fallback) => Number.isFinite(Number(value)) ? choices.reduce((a,b) => Math.abs(b-Number(value)) < Math.abs(a-Number(value)) ? b : a) : fallback;
+                    document.getElementById('window-warmup').value=nearest(w.warmup,[60,80,100,120,160,200],60);
+                    document.getElementById('window-context').value=nearest(w.context,[20,40,60,80,120,200,300],60);
+                    document.getElementById('window-future').value=nearest(w.future,[10,20,40,60,80,120,200],40);
+                }
+            } catch (_) {}
+            document.getElementById('window-warmup').addEventListener('change', updateWindowParameters);
+            document.getElementById('window-context').addEventListener('change', updateWindowParameters);
+            document.getElementById('window-future').addEventListener('change', updateWindowParameters);
+            updateWindowParameters(true);
+            document.getElementById('filter-start').addEventListener('change', updateDateFilters);
+            document.getElementById('filter-end').addEventListener('change', updateDateFilters);
+            document.getElementById('filter-clear').addEventListener('click', () => {document.getElementById('filter-start').value = ''; document.getElementById('filter-end').value = ''; updateDateFilters();});
+            syncSelectors();
+            loadCatalog();
+            switchView('lobby');
+        });
+    </script>
+    <script src="./drill_engine.js?v=20261127a" defer></script>
+    <script src="./drill_extensions.js?v=20261127h" defer></script>
+    <script src="./drill_visitors.js?v=20261127k" defer></script>
+    <script src="./ui_polish.js?v=20261127h" defer></script>
+    <script src="./theme.js?v=20261127l" defer></script>
+    <script src="./mobile.js?v=20261127b" defer></script>
+    <script src="./ui_layout.js?v=20261127g" defer></script>
+    <script src="./drill_review.js?v=20261127k" defer></script>
+</body>
+</html>

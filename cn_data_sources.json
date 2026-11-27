@@ -1,0 +1,45 @@
+{
+  "synced_at": "2026-11-17T08:58:06.543935+00:00",
+  "datasets": [
+    {
+      "symbol": "600519",
+      "timeframe": "1D",
+      "inserted": 1665,
+      "bars": 1665,
+      "start": "2020-01-02",
+      "end": "2026-11-17",
+      "source": "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.600519&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=1&beg=20200101&end=20500101&lmt=1500",
+      "adjustment": "qfq"
+    },
+    {
+      "symbol": "600036",
+      "timeframe": "1D",
+      "inserted": 1665,
+      "bars": 1665,
+      "start": "2020-01-02",
+      "end": "2026-11-17",
+      "source": "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.600036&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=1&beg=20200101&end=20500101&lmt=1500",
+      "adjustment": "qfq"
+    },
+    {
+      "symbol": "300750",
+      "timeframe": "1D",
+      "inserted": 1665,
+      "bars": 1665,
+      "start": "2020-01-02",
+      "end": "2026-11-17",
+      "source": "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=0.300750&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=1&beg=20200101&end=20500101&lmt=1500",
+      "adjustment": "qfq"
+    },
+    {
+      "symbol": "002594",
+      "timeframe": "1D",
+      "inserted": 1665,
+      "bars": 1665,
+      "start": "2020-01-02",
+      "end": "2026-11-17",
+      "source": "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=0.002594&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=1&beg=20200101&end=20500101&lmt=1500",
+      "adjustment": "qfq"
+    }
+  ]
+}

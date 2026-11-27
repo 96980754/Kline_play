@@ -1,0 +1,8 @@
+fastapi>=0.110.0
+uvicorn>=0.29.0
+numpy>=1.26.0
+pandas>=2.1.0
+# 可选：离线同步真实历史行情时按需安装
+# akshare
+# yfinance
+# ccxt
